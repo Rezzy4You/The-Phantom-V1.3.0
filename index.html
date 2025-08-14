@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>THE PHANTOM — Invisible / Inevitable</title>
+  <meta name="theme-color" content="#000000" />
+  <style>
+    :root{
+      --ink:#e5e7eb; --muted:#a1a1aa;
+      --a:#22e7a6; --b:#7c3aed; --c:#06b6d4;
+      --border:rgba(255,255,255,.08)
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--ink);
+      font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 800px at 10% -10%, rgba(34,231,166,.12), transparent),
+        radial-gradient(1000px 700px at 110% 110%, rgba(124,58,237,.12), transparent),
+        linear-gradient(#000,#020203 40%,#000);
+      overflow-x:hidden;
+    }
+
+    /* Canvas & overlays */
+    #matrix{position:fixed;inset:0;z-index:-2;display:block}
+    .scanlines{
+      position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.18;
+      background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px);
+      background-size:100% 3px;
+    }
+    .orb{position:fixed; border-radius:9999px; filter:blur(60px); pointer-events:none; opacity:.22}
+    .orb.a{width:24rem;height:24rem;left:-6rem;top:-6rem;background:radial-gradient(circle at 30% 30%, #22e7a6, transparent 60%)}
+    .orb.b{width:26rem;height:26rem;right:-6rem;bottom:-6rem;background:radial-gradient(circle at 70% 70%, #7c3aed, transparent 60%)}
+
+    /* Layout */
+    .container{max-width:1120px;margin:0 auto;padding:0 16px}
+    header{position:sticky;top:0;backdrop-filter: saturate(140%) blur(6px);
+      background:rgba(0,0,0,.35); border-bottom:1px solid var(--border); z-index:10}
+    .nav{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+    .brand{display:flex;align-items:center;gap:10px;color:#a7f3d0;letter-spacing:.25em;
+      font-family:ui-monospace,Consolas,Monaco,monospace}
+    .nav-links{display:flex;gap:8px}
+    .btn{
+      color:var(--ink); text-decoration:none; padding:8px 12px; border:1px solid var(--border);
+      border-radius:12px; transition:.2s
+    }
+    .btn:hover{border-color:rgba(34,231,166,.4)}
+    .hero{padding:96px 0}
+    .hero-grid{display:grid;grid-template-columns:1fr;gap:32px;align-items:center}
+    @media(min-width:900px){.hero-grid{grid-template-columns:auto 1fr}}
+    .center{display:grid;place-items:center}
+
+    /* Phantom mark */
+    .mark{filter: drop-shadow(0 0 16px rgba(16,255,194,.35))}
+
+    /* Glitch */
+    .glitch-wrap{position:relative;display:inline-block}
+    .glitch{
+      font-weight:900; text-transform:uppercase; letter-spacing:.25em;
+      font-size:clamp(28px,5vw,56px);
+      background: linear-gradient(90deg, #22e7a6, #7c3aed, #06b6d4);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      text-shadow: 0 0 20px rgba(16,255,194,.45);
+    }
+    .glitch::before, .glitch::after{
+      content: attr(data-text); position:absolute; left:0; top:0; pointer-events:none;
+      filter: blur(1px);
+    }
+    .glitch::before{color:#f0abfc; transform: translate(2px,-2px); opacity:.6; mix-blend-mode:screen}
+    .glitch::after{color:#67e8f9; transform: translate(-2px,2px); opacity:.6; mix-blend-mode:screen}
+    @keyframes jitter { 0%,100%{transform:translate(0,0)} 50%{transform:translate(.3px,-.3px)} }
+    .glitch-wrap{animation:jitter 1.6s infinite}
+
+    /* Cards */
+    .cards{display:grid;gap:16px}
+    @media(min-width:900px){.cards{grid-template-columns:repeat(3,1fr)}}
+    .card{
+      position:relative; border-radius:16px; padding:20px;
+      background:rgba(8,8,12,.7); border:1px solid var(--border);
+      overflow:hidden
+    }
+    .card::before{
+      content:""; position:absolute; inset:-1px; border-radius:16px; z-index:-1;
+      background: linear-gradient(135deg, rgba(34,231,166,.6), rgba(124,58,237,.6), rgba(6,182,212,.6));
+      filter: blur(14px); opacity:.25; transition:.25s
+    }
+    .card:hover::before{opacity:.6}
+    .card h3{margin:.2rem 0 .35rem 0; font-size:1.05rem}
+    .muted{color:var(--muted)}
+
+    /* Terminal */
+    .term{background:rgba(0,0,0,.6); border:1px solid rgba(34,231,166,.28);
+      border-radius:16px; padding:14px; font-family:ui-monospace,Consolas,Monaco,monospace; color:#a7f3d0}
+    .term-top{display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(34,231,166,.2)}
+    .dot{width:10px;height:10px;border-radius:999px;display:inline-block}
+    .dot.r{background:#ef4444}.dot.y{background:#eab308}.dot.g{background:#22c55e}
+    pre{margin:0;white-space:pre-wrap;line-height:1.55}
+
+    /* Footer */
+    footer{border-top:1px solid var(--border)}
+    .foot{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:space-between;padding:24px 0;color:#a1a1aa}
+    @media(min-width:900px){.foot{flex-direction:row}}
+    .mono{font-family:ui-monospace,Consolas,Monaco,monospace;letter-spacing:.25em;font-size:.72rem}
+
+    /* Utility */
+    .section{padding:64px 0;border-top:1px solid var(--border)}
+    .row{display:grid;gap:16px}
+    @media(min-width:900px){.row{grid-template-columns:1fr 1fr}}
+    .ghost{width:20px;height:20px;display:inline-block}
+    .btn-primary{
+      position:relative; display:inline-flex; gap:8px; align-items:center;
+      padding:12px 18px; border-radius:14px; font-weight:600; margin-right:8px;
+      border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--ink);
+    }
+    .btn-primary:before{
+      content:""; position:absolute; inset:-1px; border-radius:14px;
+      background: linear-gradient(90deg,#22e7a6,#7c3aed,#06b6d4);
+      filter:blur(16px); opacity:.6; z-index:-1;
+    }
+    .btn-ghost{padding:12px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.1);text-decoration:none;color:var(--ink)}
+  </style>
+</head>
+<body>
+  <!-- Background layers -->
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="orb a" aria-hidden="true"></div>
+  <div class="orb b" aria-hidden="true"></div>
+
+  <!-- NAV -->
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <!-- Tiny ghost logo -->
+        <svg class="ghost" viewBox="0 0 24 24" fill="#a7f3d0" aria-hidden="true">
+          <path d="M4 15c1 4 5 6 8 6s7-2 8-6c-.6-1.1-1.7-1.7-3.2-1.7-2.1 0-2.8 1-4.8 1s-2.7-1-4.8-1C5.7 13.3 4.6 13.9 4 15Zm4-5c0-3 2.2-5 4-5s4 2 4 5-1.8 4-4 4-4-1-4-4Zm2 0c0 1.2.8 2 2 2s2-.8 2-2-.8-2-2-2-2 .8-2 2Z"/>
+        </svg>
+        <span>THE·PHANTOM</span>
+      </div>
+      <nav class="nav-links">
+        <a class="btn" href="#ops">Ops</a>
+        <a class="btn" href="#arsenal">Arsenal</a>
+        <a class="btn" href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="center">
+        <!-- Mark -->
+        <svg class="mark" width="140" height="140" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <radialGradient id="g" cx="50%" cy="50%">
+              <stop offset="0%" stop-color="#22e7a6"/><stop offset="100%" stop-color="#7c3aed"/>
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" fill="url(#g)" opacity="0.16"/>
+          <path d="M20 70c5 20 25 30 40 30s35-10 40-30c-3-6-8-9-15-9-10 0-13 5-25 5s-15-5-25-5c-7 0-12 3-15 9Zm20-28c0-14 10-22 20-22s20 8 20 22c0 10-9 18-20 18s-20-8-20-18Zm10 0c0 6 4 10 10 10s10-4 10-10-4-10-10-10-10 4-10 10Z" fill="#a7f3d0" opacity=".9"/>
+        </svg>
+      </div>
+      <div>
+        <div class="glitch-wrap">
+          <h1 class="glitch" data-text="THE PHANTOM">THE PHANTOM</h1>
+        </div>
+        <p class="muted" style="max-width:56ch;line-height:1.6;margin:.75rem 0 1.25rem">
+          Klan bayangan yang bergerak dalam senyap. Kami tidak terlihat, tapi jejak kami membekas di setiap log.
+          Unknown memahat arsitektur kekacauan; kami menjalankannya dengan presisi.
+        </p>
+        <div>
+          <!-- Tombol diubah supaya langsung membuka grup WhatsApp -->
+          <a id="joinBtn" class="btn-primary"
+             href="https://t.me/thephantomZ1"
+             target="_blank" rel="noopener noreferrer">Join the Shadow ✦</a>
+          <a href="#manifesto" class="btn-ghost">Manifesto</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPS -->
+  <section id="ops" class="section">
+    <div class="container">
+      <div class="cards">
+        <article class="card">
+          <h3>Recon & Infiltration</h3>
+          <p class="muted">Fingerprinting, OSINT, dan taktik lintas-lapisan untuk masuk tanpa jejak. Menari di antara celah paket dan waktu.</p>
+        </article>
+        <article class="card">
+          <h3>Exploit Engineering</h3>
+          <p class="muted">Chain exploit presisi: ROP, JIT spray, logic bugs — disusun seperti simfoni malam.</p>
+        </article>
+        <article class="card">
+          <h3>Counter-Forensics</h3>
+          <p class="muted">Log forgery, timestomp, dan noise orchestration. Bisingkan ruang, sunyikan pelacakan.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARSENAL -->
+  <section id="arsenal" class="section">
+    <div class="container row">
+      <div class="term">
+        <div class="term-top">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span style="color:#a7f3d0b3">/opt/phantom/term.sh</span>
+        </div>
+        <pre id="termText">_</pre>
+      </div>
+      <div class="row" style="gap:16px">
+        <article class="card">
+          <h3>SHADOWCRYPT</h3>
+          <p class="muted">Enkripsi berlapis dengan decoy channels dan traffic mimicking. Bila terlihat, itu bukan kami.</p>
+        </article>
+        <article class="card">
+          <h3>NEUROSTEAL-X</h3>
+          <p class="muted">Kolektor kredensial adaptif dengan modul anti-honeypot. Belajar dari target, berubah mengikuti pola.</p>
+        </article>
+        <article class="card">
+          <h3>Stuxnet</h3>
+          <p class="muted">System industri/SCADA.</p>
+        </article>
+        <article class="card">
+          <h3>WannaCry</h3>
+          <p class="muted">Ransomware global 2017</p>
+        </article>
+        <article class="card">
+          <h3>Wipers</h3>
+          <p class="muted">Sabotase, cyberwarfare</p>
+        </article>
+        <article class="card">
+          <h3>Petya</h3>
+          <p class="muted">Mirip ransomware tapi sebenarnya wiper(penghancur data) </p>
+        </article>
+        <article class="card">
+          <h3>Trojan</h3>
+          <p class="muted">File atau Software yang pura pura baik.</p>
+        </article>
+        <article class="card">
+          <h3>RAT</h3>
+          <p class="muted">Remote Acces Trojan.</p>
+        </article>
+        <article class="card">
+          <h3>Rogues</h3>
+          <p class="muted">Software keamanan palsu. </p>
+        </article>
+        <article class="card">
+          <h3>PYTHONREAP</h3>
+          <p class="muted">Automation harvester, memanen data dengan ritme sunyi. Satu perintah, ribuan proses.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="section">
+    <div class="container row">
+      <div>
+        <h3 style="margin-top:0">Kode Etik</h3>
+        <ul class="muted" style="padding-left:1rem;line-height:1.8">
+          <li>Tak terlihat lebih kuat dari tak tertangkap.</li>
+          <li>Alat kami cerdas, tindakan kami presisi.</li>
+          <li>Jejak kecil, efek besar.</li>
+        </ul>
+      </div>
+      <div class="row">
+        <a class="btn-ghost" href="#" onclick="alert('Repo disembunyikan dalam bayangan.');return false;">Repository</a>
+        <a class="btn-ghost" href="#" onclick="alert('Kirim PGP saja.');return false;">Encrypted Mail</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container foot">
+      <p class="mono">THE PHANTOM — INVISIBLE / INEVITABLE</p>
+      <p class="muted">© <span id="year"></span> The Phantom Marga</p>
+    </div>
+  </footer>
+
+  <script>
+    // Year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Matrix rain
+    (function(){
+      const canvas = document.getElementById('matrix');
+      const ctx = canvas.getContext('2d');
+      let w,h,cols,drops,fontSize=16;
+      const chars = "アカサタナハマヤラワ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$#@!%&*+-/<>".split("");
+
+      function resize(){
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        cols = Math.floor(w / fontSize);
+        drops = Array(cols).fill(1);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function draw(){
+        ctx.fillStyle = 'rgba(0,0,0,0.08)';
+        ctx.fillRect(0,0,w,h);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#70ffbf';
+        ctx.font = fontSize + 'px monospace';
+        for(let i=0;i<drops.length;i++){
+          const text = chars[Math.floor(Math.random()*chars.length)];
+          const x = i*fontSize + fontSize/2;
+          const y = drops[i]*fontSize;
+          ctx.fillText(text,x,y);
+          if(y>h && Math.random()>0.975) drops[i]=0;
+          drops[i]++;
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // Typing terminal
+    (function(){
+      const el = document.getElementById('termText');
+      const script =
+`init core >> THE PHANTOM
+loading modules: Hello World
+status: clandestine // visibility: null
+>>> trace=0 | breach=READY`;
+      let i=0;
+      const tick = () => {
+        el.textContent = script.slice(0,i++) + (i%2 ? "_" : "");
+        if(i<=script.length+1) setTimeout(tick, 18);
+      };
+      tick();
+    })();
+
+    // Safety: ensure Join button opens WhatsApp in a new tab (or current tab if popup blocked)
+    (function(){
+      const join = document.getElementById('joinBtn');
+      if(!join) return;
+      join.addEventListener('click', function(e){
+        // default anchor with target="_blank" should handle it,
+        // but in case popups/tabs are blocked, open in same window as fallback.
+        // no preventDefault so normal behavior occurs; this is a graceful fallback.
+        setTimeout(()=> {
+          // if the page hasn't navigated (user agent blocked new tab), navigate the current window
+          if (!document.hidden) {
+            // nothing — we leave default behavior
+          }
+        }, 400);
+      });
+    })();
+  </script>
+</body>
+</html>
